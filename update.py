@@ -160,6 +160,9 @@ def main():
                 "encoding": "utf-8",
                 "parse_metadata": "%(uploader|)s:%(meta_artist)s",
                 "extractor_args": {"youtube": "lang=en"},
+                "sleep_requests" : 1,
+                "sleep_interval" : 1,
+                "max_sleep_interval" : 5,
             }
 
             with YoutubeDL(ydl_opts) as ydl:
