@@ -23,24 +23,14 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## To Update
+## To Run
+
+Always update before running
+
 ```
 git pull
 source .venv/bin/activate
 pip install --upgrade -r requirements.txt
-```
-
-## To Run
-
-### Debian
-```
-source .venv/bin/activate
-python3 update.py
-```
-
-### Arch
-```
-source .venv/bin/activate
 python update.py
 ```
 
