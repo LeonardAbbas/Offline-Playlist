@@ -37,7 +37,7 @@ python update.py
 ## Check for unlisted videos
 Note: takes 5 hours to run
 ```
-yt-dlp --skip-download --print '%(availability)s   %(id)s   %(title)s' 'https://www.youtube.com/playlist?list=PLLrZ_MgFFAB_yF8QNecKLEmBiVfXM4L2H' > videos.txt
+yt-dlp --skip-download -t sleep --print '%(availability)s   %(id)s   %(title)s' 'https://www.youtube.com/playlist?list=PLLrZ_MgFFAB_yF8QNecKLEmBiVfXM4L2H' > videos.txt
 ```
 
 ## Playlist Rules:
