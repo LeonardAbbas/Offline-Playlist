@@ -34,6 +34,12 @@ pip install --upgrade -r requirements.txt
 python update.py
 ```
 
+## Check for unlisted videos
+Note: takes 5 hours to run
+```
+yt-dlp --skip-download --print '%(availability)s   %(id)s   %(title)s' 'https://www.youtube.com/playlist?list=PLLrZ_MgFFAB_yF8QNecKLEmBiVfXM4L2H' > videos.txt
+```
+
 ## Playlist Rules:
 
 1. Songs should not be too long or too short (between 30s to 7min roughly)
