@@ -35,9 +35,9 @@ python update.py
 ```
 
 ## Check for unlisted videos
-Note: takes 5 hours to run
+Note: takes 12 hours to run
 ```
-yt-dlp --skip-download --sleep-requests 1 --print '%(playlist_index)s   %(availability)s   %(id)s   %(title)s' 'https://www.youtube.com/playlist?list=PLLrZ_MgFFAB_yF8QNecKLEmBiVfXM4L2H' > videos.txt
+yt-dlp --skip-download --sleep-requests 2 --print '%(playlist_index)s   %(availability)s   %(id)s   %(title)s' 'https://www.youtube.com/playlist?list=PLLrZ_MgFFAB_yF8QNecKLEmBiVfXM4L2H' > videos.txt
 ```
 
 ## Playlist Rules:
