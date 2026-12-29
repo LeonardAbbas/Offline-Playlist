@@ -4,8 +4,7 @@ import subprocess
 import os
 
 from yt_dlp import YoutubeDL
-from mutagen.easyid3 import EasyID3
-from mutagen.mp3 import MP3
+from mutagen.id3 import ID3
 
 PARENT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MUSIC_DIR = os.path.join(PARENT_DIR, "music")
@@ -50,25 +49,25 @@ def main():
                     os.rmdir(dir_path)
 
     print("Getting offline videos")
-    with open("videos_offline.txt", "w", encoding="utf-8") as out_file:
+    with (
+        open("videos_offline.txt", "w", encoding="utf-8") as videos_file,
+        open("download_archive.txt", "w", encoding="utf-8") as archive_file,
+    ):
         for filename in os.listdir(MUSIC_DIR):
-            if filename.lower().endswith(".mp3"):
-                file_path = os.path.join(MUSIC_DIR, filename)
-                try:
-                    audio = MP3(file_path, ID3=EasyID3)
-                    title = audio.get("title", [""])[0]
-                    # 'purl' is not a standard ID3 tag; try to read it from TXXX frame
-                    from mutagen.id3 import ID3, TXXX
+            file_path = os.path.join(MUSIC_DIR, filename)
+            try:
+                tags = ID3(file_path)
+                title_frame = tags.get("TIT2")
+                title = title_frame.text[0]
+                purl_frame = tags.get("TXXX:purl")
+                video_id = purl_frame.text[0][-11:]
+            except Exception as error:
+                print(f"{filename}: {error}")
+                title = None
+                video_id = None
 
-                    id3 = ID3(file_path)
-                    purl = ""
-                    for frame in id3.getall("TXXX"):
-                        if frame.desc.lower() == "purl":
-                            purl = frame.text[0] if frame.text else ""
-                            break
-                    out_file.write(f"{filename}\t{title}\t{purl}\n")
-                except Exception:
-                    out_file.write(f"{filename}\t\t\n")
+            videos_file.write(f"{filename}\t{title}\t{video_id}\n")
+            archive_file.write(f"youtube {video_id}\n")
 
     print("Getting online videos")
     playlist = (
@@ -82,7 +81,6 @@ def main():
     with YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(playlist, download=False)
     entries = info.get("entries")
-    entries = entries[::-1]
     with open("videos_online.txt", "w", encoding="utf-8") as f:
         for entry in entries:
             f.write(entry.get("id", "") + "\n")
@@ -96,8 +94,7 @@ def main():
     for video in videos_offline:
         if len(video) < 3:
             continue
-        file_name, title, id_full = video
-        video_id = id_full[-11:] if len(id_full) >= 11 else id_full
+        file_name, title, video_id = video
 
         matches = [
             i for i, v_id in enumerate(videos_online, start=1) if v_id == video_id
@@ -132,47 +129,27 @@ def main():
             os.rename(src, dst)
 
     print("Downloading videos")
-    # Read video IDs
-    with open("videos_online.txt", "r") as f:
-        video_ids = [line.strip() for line in f if line.strip()]
-
-    num = 1
-    for video_id in video_ids:
-        padded_num = f"{num:04d}"
-        final_path = os.path.join(f"{MUSIC_DIR}", f"{padded_num}.mp3")
-        mp3_path = os.path.join(f"{MUSIC_DIR}", f"{padded_num}.%(ext)s")
-        if not os.path.exists(final_path):
-            print(f"Downloading {padded_num} {video_id}")
-
-            ydl_opts = {
-                "format": "bestaudio/best",
-                "outtmpl": mp3_path,
-                "quiet": True,
-                "postprocessors": [
-                    {
-                        "key": "FFmpegExtractAudio",
-                        "preferredcodec": "mp3",
-                        "preferredquality": "192",
-                    },
-                    {"key": "FFmpegMetadata"},
-                ],
-                "embed_metadata": True,
-                "encoding": "utf-8",
-                "parse_metadata": "%(uploader|)s:%(meta_artist)s",
-                "extractor_args": {"youtube": "lang=en"},
-                "sleep_requests" : 1,
-                "sleep_interval" : 1,
-                "max_sleep_interval" : 5,
-            }
-
-            with YoutubeDL(ydl_opts) as ydl:
-                ydl.download([video_id])
-        num += 1
-
-    if os.path.exists("videos_offline.txt"):
-        os.remove("videos_offline.txt")
-    if os.path.exists("videos_online.txt"):
-        os.remove("videos_online.txt")
+    ydl_opts = {
+        "format": "bestaudio/best",
+        "paths": {"home": MUSIC_DIR},
+        "outtmpl": "%(playlist_index)s.%(ext)s",
+        "quiet": True,
+        "postprocessors": [
+            {
+                "key": "FFmpegExtractAudio",
+                "preferredcodec": "mp3",
+                "preferredquality": "192",
+            },
+            {"key": "FFmpegMetadata"},
+        ],
+        "embed_metadata": True,
+        "encoding": "utf-8",
+        "parse_metadata": "%(uploader|)s:%(meta_artist)s",
+        "extractor_args": {"youtube": "lang=en"},
+        "download_archive" : "download_archive.txt"
+    }
+    with YoutubeDL(ydl_opts) as ydl:
+        ydl.download("https://www.youtube.com/playlist?list=PLLrZ_MgFFAB_yF8QNecKLEmBiVfXM4L2H")
 
     print("Adjusting gain")
     if os.name == "posix":  # Linux or MacOS
