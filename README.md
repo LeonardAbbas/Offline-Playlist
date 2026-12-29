@@ -49,3 +49,4 @@ yt-dlp --skip-download --sleep-requests 2 --print '%(playlist_index)s   %(availa
 5. If the song is on YouTube Music it should be added from there because the metadata and audio quality will be better
 6. Avoid adding Nintendo music because they keep taking them down
 7. Based songs only
+8. No AI generated music
